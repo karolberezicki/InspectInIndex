@@ -3,5 +3,7 @@
     public static class Constants
     {
         public const string PolicyName = "epicode:inspectinindex";
+
+        public const string ModuleName = "EPiCode.InspectInIndex";
     }
 }
