@@ -1,9 +1,8 @@
-﻿namespace EPiCode.InspectInIndex
-{
-    public static class Constants
-    {
-        public const string PolicyName = "epicode:inspectinindex";
+﻿namespace Krlbr.InspectInIndex;
 
-        public const string ModuleName = "EPiCode.InspectInIndex";
-    }
+public static class Constants
+{
+    public const string PolicyName = "krlbr:inspectinindex";
+
+    public const string ModuleName = "Krlbr.InspectInIndex";
 }

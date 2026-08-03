@@ -6,7 +6,7 @@ define([
     applicationSettings
 ) {
 
-    const MODULE_AREA = "EPiCode.InspectInIndex";
+    const MODULE_AREA = "Krlbr.InspectInIndex";
     const CONTROLLER = "InspectInIndex";
 
     function actionUrl(action, query) {
@@ -87,7 +87,7 @@ define([
             return request("document", { query: { id: id, language: language }, signal: signal });
         },
 
-        // Reindexes the content and resolves with the fresh, server-verified document envelope.
+        // Re-indexes the content and resolves with the fresh, server-verified document envelope.
         reindex: function (id, language, signal) {
             return request("reindex", { method: "POST", body: { id: id, language: language }, signal: signal });
         },

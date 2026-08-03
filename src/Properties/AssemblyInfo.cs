@@ -5,12 +5,12 @@ using System.Runtime.InteropServices;
 // General Information about an assembly is controlled through the following 
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("EPiCode.InspectInIndex")]
-[assembly: AssemblyDescription("Adds a new EPiServer view which will allow you to easily inspect the selected content in the EPiServer Find index")]
+[assembly: AssemblyTitle("Krlbr.InspectInIndex")]
+[assembly: AssemblyDescription("Adds a new Optimizely CMS view which will allow you to easily inspect the selected content in the Search & Navigation (Find) index")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("BV Network AS")]
-[assembly: AssemblyProduct("EPiCode.InspectInIndex")]
-[assembly: AssemblyCopyright("Copyright ©  2020")]
+[assembly: AssemblyCompany("Karol Berezicki")]
+[assembly: AssemblyProduct("Krlbr.InspectInIndex")]
+[assembly: AssemblyCopyright("Copyright © 2026 Karol Berezicki")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -20,7 +20,7 @@ using System.Runtime.InteropServices;
 [assembly: ComVisible(false)]
 
 // The following GUID is for the ID of the typelib if this project is exposed to COM
-[assembly: Guid("02540dc3-d438-4c6a-b598-4ed3dd20a70c")]
+[assembly: Guid("b15770a1-5b1d-4759-ab71-eb8632d3e66c")]
 
 // Version information for an assembly consists of the following four values:
 //
@@ -32,5 +32,5 @@ using System.Runtime.InteropServices;
 // You can specify all the values or you can default the Build and Revision Numbers 
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("2.2.0")]
-[assembly: AssemblyFileVersion("2.2.0")]
+[assembly: AssemblyVersion("1.0.0")]
+[assembly: AssemblyFileVersion("1.0.0")]
