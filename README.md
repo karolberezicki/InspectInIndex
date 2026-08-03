@@ -10,7 +10,7 @@ This package is a fork of [EPiCode.InspectInIndex](https://github.com/BVNetwork/
 
 ## Compatibility ##
 - .NET 10
-- Optimizely CMS 12
+- Optimizely CMS 12 (CMS core >= 12.24.1, CMS UI >= 12.34.5)
 - Optimizely Search & Navigation (EPiServer.Find) 16.2 – 17.x
 
 Note: Search & Navigation 17 requires a full re-index of your site after upgrading, and the indexed documents will contain `$$type`-suffixed property fields, which will be visible in the Inspect In Index view.
