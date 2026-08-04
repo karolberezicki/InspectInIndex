@@ -1,53 +1,87 @@
-﻿define([
-    "dojo",
-    "dojo/parser",
+define([
     "dojo/_base/declare",
-    "dojo/json",
 
-    "dijit",
     "dijit/_WidgetBase",
     "dijit/_TemplatedMixin",
     "dijit/form/Button",
 
     "epi-cms/_ContentContextMixin",
     "epi-cms/contentediting/StandardToolbar",
-    "epi/dependency"
-],
 
-function (
-    dojo,
-    parser,
+    "inspectinindex/InspectInIndexApi"
+], function (
     declare,
-    json,
 
-    dijit,
     _WidgetBase,
     _TemplatedMixin,
     Button,
 
     _ContentContextMixin,
     StandardToolbar,
-    dependency
+
+    api
 ) {
 
     return declare([_WidgetBase, _TemplatedMixin, _ContentContextMixin], {
-        templateString: '<div class="iii-inspectindexview"><div class="epi-localToolbar epi-viewHeaderContainer" data-dojo-attach-point="toolbarArea"/></div>' +
-            '<div class="iii-findcontentView"><div class="iii-ButtonRow">' +
-            '<button id="iiiIndexButton" type="button"></button>' +
-            '<button data-dojo-attach-point="deleteButton" id="iiiDeleteButton" type="button"></button>' +
-            '</div> <pre data-dojo-attach-point="findresult">Loading...</pre></div>',
-        store: null,
-        indexButton: null,
+        templateString:
+            '<div class="iii-inspectindexview">' +
+                '<div class="epi-localToolbar epi-viewHeaderContainer" data-dojo-attach-point="toolbarArea"></div>' +
+                '<div class="iii-findcontentView">' +
+                    '<div class="iii-ButtonRow">' +
+                        '<span data-dojo-attach-point="refreshButtonNode"></span>' +
+                        ' ' +
+                        '<span data-dojo-attach-point="indexButtonNode"></span>' +
+                        ' ' +
+                        '<span data-dojo-attach-point="deleteButtonNode"></span>' +
+                    '</div>' +
+                    '<pre data-dojo-attach-point="resultNode">Loading...</pre>' +
+                '</div>' +
+            '</div>',
+
+        toolbar: null,
+
+        _context: null,
+        _abortController: null,
+        _refreshButton: null,
+        _indexButton: null,
+        _deleteButton: null,
+
         postCreate: function () {
             this.inherited(arguments);
+
             this.toolbar = new StandardToolbar();
             this.toolbar.placeAt(this.toolbarArea, "first");
-            this.store = dependency.resolve('epi.storeregistry').get('inspectinindexstore');
+
+            this._refreshButton = new Button({
+                label: "Refresh",
+                disabled: true,
+                iconClass: "epi-iconReload",
+                onClick: () => this._load()
+            });
+            this._refreshButton.placeAt(this.refreshButtonNode);
+
+            this._indexButton = new Button({
+                label: "Index",
+                disabled: true,
+                class: "epi-primary",
+                iconClass: "epi-iconReload epi-icon--inverted",
+                onClick: () => this._reindex()
+            });
+            this._indexButton.placeAt(this.indexButtonNode);
+
+            this._deleteButton = new Button({
+                label: "Delete",
+                disabled: true,
+                class: "epi-danger",
+                iconClass: "epi-iconTrash epi-icon--inverted",
+                onClick: () => this._deleteFromIndex()
+            });
+            this._deleteButton.placeAt(this.deleteButtonNode);
+
+            this.own(this.toolbar, this._refreshButton, this._indexButton, this._deleteButton);
         },
-        id: null,
+
         updateView: function (data, context) {
-            this.findresult.innerHTML = "Loading...";
-            this.id = context.id;
             this.toolbar.update({
                 currentContext: context,
                 viewConfigurations: {
@@ -55,69 +89,102 @@ function (
                     viewName: data.viewName
                 }
             });
-            var that = this;
 
-            dojo.when(that.store.get(context.id), function (indexId) {
-                that._populate(indexId);
-            });
-            Button({
-                label: "Delete",
-                disabled: true,
-                class: "epi-danger",
-                iconClass: "epi-iconTrash epi-icon--inverted",
-                onClick: function () {
-                    dojo.when(that.store.remove(that.id), function () {
-                        that.findresult.innerHTML = 'Deleted from index.';
-                        dijit.byId("iiiDeleteButton").set("disabled", true);
-                        dijit.byId("iiiIndexButton").set("label", "Index");
-                    });
-                }
-            },
-            "iiiDeleteButton");
+            this._context = {
+                id: context.id,
+                language: (context.languageContext && context.languageContext.preferredLanguage) || null
+            };
 
-            Button({
-                label: "Index",
-                disabled: true,
-                class: "epi-primary",
-                iconClass: "epi-iconReload epi-icon--inverted",
-                onClick: function () {
-                    that.findresult.innerHTML = "Loading...";
-                    dojo.when(that.store.put({
-                        "reference": that.id
-                    }), function (indexId) {
-                        that._populate(indexId);
-                    });
-                }
-            },
-            "iiiIndexButton");
+            this._load();
         },
 
-        _populate: function (data) {
-            var targetNode = this.findresult;
-            var indexBtn = dijit.byId("iiiIndexButton");
-            var xhrArgs = {
-                url: data.path,
-                handleAs: "json",
-                load: function (indexData) {
-                    //// Replace tabs with spaces.
-                    targetNode.innerHTML = json.stringify(indexData._source, null, 4);
-                    dijit.byId("iiiDeleteButton").set("disabled", false);
+        destroy: function () {
+            if (this._abortController) {
+                this._abortController.abort();
+            }
+            this.inherited(arguments);
+        },
 
-                    indexBtn.set("disabled", false);
-                    indexBtn.set("label", "Reindex");
-                },
-                error: function (error) {
-                    if (error.status == 404) {
-                        indexBtn.set("disabled", false);
-                        indexBtn.set("label", "Index");
-                        targetNode.innerHTML = "Content was not found in index.";
-                    } else {
-                        targetNode.innerHTML = "An unexpected error occurred: " + error;
-                    }
-                }
-            };
-            dojo.xhrGet(xhrArgs);
+        _load: async function () {
+            const signal = this._beginOperation();
+            try {
+                const payload = await api.getDocument(this._context.id, this._context.language, signal);
+                this._renderDocumentState(payload);
+            } catch (error) {
+                this._renderError(error);
+            }
+        },
+
+        _reindex: async function () {
+            const signal = this._beginOperation();
+            try {
+                const payload = await api.reindex(this._context.id, this._context.language, signal);
+                this._renderDocumentState(payload);
+            } catch (error) {
+                this._renderError(error);
+            }
+        },
+
+        _deleteFromIndex: async function () {
+            const signal = this._beginOperation();
+            try {
+                await api.removeFromIndex(this._context.id, this._context.language, signal);
+                this._showText("Deleted from index.");
+                this._setButtons("Index", { indexEnabled: true, deleteEnabled: false, refreshEnabled: true });
+            } catch (error) {
+                this._renderError(error);
+            }
+        },
+
+        // Aborts any in-flight request (its handlers bail out on AbortError, so a stale
+        // response can never overwrite the state of a newer one) and enters the loading state.
+        _beginOperation: function () {
+            if (this._abortController) {
+                this._abortController.abort();
+            }
+            this._abortController = new AbortController();
+
+            this._setButtons(null, { indexEnabled: false, deleteEnabled: false, refreshEnabled: false });
+            this._showText("Loading...");
+
+            return this._abortController.signal;
+        },
+
+        _renderDocumentState: function (payload) {
+            if (payload && payload.indexed) {
+                this._showText(JSON.stringify(payload.document, null, 4));
+                this._setButtons("Reindex", { indexEnabled: true, deleteEnabled: true, refreshEnabled: true });
+            } else if (payload && payload.excludedByConventions) {
+                this._showText("Content is excluded from indexing by conventions.");
+                this._setButtons("Index", { indexEnabled: true, deleteEnabled: false, refreshEnabled: true });
+            } else {
+                this._showText("Content was not found in the index.");
+                this._setButtons("Index", { indexEnabled: true, deleteEnabled: false, refreshEnabled: true });
+            }
+        },
+
+        _renderError: function (error) {
+            if (error && error.name === "AbortError") {
+                return;
+            }
+
+            const status = error && error.status ? ` (HTTP ${error.status})` : "";
+            const message = (error && error.message) || "Unknown error";
+            this._showText(`An error occurred${status}: ${message}`);
+            this._setButtons(null, { indexEnabled: true, deleteEnabled: false, refreshEnabled: true });
+        },
+
+        _setButtons: function (indexLabel, state) {
+            if (indexLabel) {
+                this._indexButton.set("label", indexLabel);
+            }
+            this._refreshButton.set("disabled", !state.refreshEnabled);
+            this._indexButton.set("disabled", !state.indexEnabled);
+            this._deleteButton.set("disabled", !state.deleteEnabled);
+        },
+
+        _showText: function (text) {
+            this.resultNode.textContent = text;
         }
-
     });
 });

@@ -62,7 +62,7 @@
     </Content>
     <Content Include="$(SolutionDir)\CopyZipFiles.targets" >
       <Pack>true</Pack>
-      <PackagePath>build\net5.0\$(MSBuildProjectName).targets</PackagePath>
+      <PackagePath>build\$(MSBuildProjectName).targets</PackagePath>
     </Content>
   </ItemGroup>
   </Project>

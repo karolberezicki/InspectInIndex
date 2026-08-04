@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <SolutionDir Condition="$(SolutionDir) == '' Or $(SolutionDir) == '*Undefined*'">.\</SolutionDir>
+    <RestorePackages>true</RestorePackages>
+    <IsPackable>true</IsPackable>
+    <Version>1.1.0</Version>
+    <PackageVersion>1.1.0</PackageVersion>
+    <PackageId>Krlbr.InspectInIndex</PackageId>
+    <Authors>Karol Berezicki</Authors>
+    <Company>Karol Berezicki</Company>
+    <Description>Adds an "Inspect in index" view to the Optimizely CMS edit UI for inspecting, re-indexing and deleting the selected content in the Search &amp; Navigation (Find) index. Fork of EPiCode.InspectInIndex.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/karolberezicki/InspectInIndex</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/karolberezicki/InspectInIndex</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- Vulnerabilities in the CMS/Find packages' transitive dependencies are resolved by the consuming site, not this library. -->
+    <NuGetAuditMode>direct</NuGetAuditMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="EPiServer.Find.Cms" Version="[16.2.0, 18)" />
+    <PackageReference Include="EPiServer.CMS.AspNetCore.HtmlHelpers" Version="[12.24.1, 13)" />
+    <PackageReference Include="EPiServer.CMS.UI.Core" Version="[12.34.5, 13)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Update="module.config">
+      <Pack>false</Pack>
+    </Content>
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <Import Project="$(SolutionDir)\msbuild\Main.proj" />
+</Project>

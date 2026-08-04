@@ -4,36 +4,35 @@ using EPiServer.Shell.Modules;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace EPiCode.InspectInIndex
+namespace Krlbr.InspectInIndex;
+
+public static class ServiceCollectionExtensions
 {
-    public static class ServiceCollectionExtensions
+    private static readonly Action<AuthorizationPolicyBuilder> DefaultPolicy = p => p.RequireRole("Administrators","CmsAdmins", "WebAdmins");
+
+    public static IServiceCollection AddInspectInIndex(
+        this IServiceCollection services)
     {
-        private static readonly Action<AuthorizationPolicyBuilder> DefaultPolicy = p => p.RequireRole("Administrators","CmsAdmins", "WebAdmins");
+        return services.AddInspectInIndex(DefaultPolicy);
+    }
 
-        public static IServiceCollection AddInspectInIndex(
-            this IServiceCollection services)
-        {
-            return services.AddInspectInIndex(DefaultPolicy);
-        }
-
-        public static IServiceCollection AddInspectInIndex(
-            this IServiceCollection services, Action<AuthorizationPolicyBuilder> configurePolicy)
-        {
-            services.Configure<ProtectedModuleOptions>(
-                pm =>
-                {
-                    if (!pm.Items.Any(i => i.Name.Equals("EPiCode.InspectInIndex", StringComparison.OrdinalIgnoreCase)))
-                    {
-                        pm.Items.Add(new ModuleDetails { Name = "EPiCode.InspectInIndex" });
-                    }
-                });
-
-            services.AddAuthorization(options =>
+    public static IServiceCollection AddInspectInIndex(
+        this IServiceCollection services, Action<AuthorizationPolicyBuilder> configurePolicy)
+    {
+        services.Configure<ProtectedModuleOptions>(
+            pm =>
             {
-                options.AddPolicy(Constants.PolicyName, configurePolicy);
+                if (!pm.Items.Any(i => i.Name.Equals(Constants.ModuleName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    pm.Items.Add(new ModuleDetails { Name = Constants.ModuleName });
+                }
             });
 
-            return services;
-        }
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(Constants.PolicyName, configurePolicy);
+        });
+
+        return services;
     }
 }
