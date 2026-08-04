@@ -28,6 +28,8 @@ define([
                 '<div class="epi-localToolbar epi-viewHeaderContainer" data-dojo-attach-point="toolbarArea"></div>' +
                 '<div class="iii-findcontentView">' +
                     '<div class="iii-ButtonRow">' +
+                        '<span data-dojo-attach-point="refreshButtonNode"></span>' +
+                        ' ' +
                         '<span data-dojo-attach-point="indexButtonNode"></span>' +
                         ' ' +
                         '<span data-dojo-attach-point="deleteButtonNode"></span>' +
@@ -40,6 +42,7 @@ define([
 
         _context: null,
         _abortController: null,
+        _refreshButton: null,
         _indexButton: null,
         _deleteButton: null,
 
@@ -48,6 +51,14 @@ define([
 
             this.toolbar = new StandardToolbar();
             this.toolbar.placeAt(this.toolbarArea, "first");
+
+            this._refreshButton = new Button({
+                label: "Refresh",
+                disabled: true,
+                iconClass: "epi-iconReload",
+                onClick: () => this._load()
+            });
+            this._refreshButton.placeAt(this.refreshButtonNode);
 
             this._indexButton = new Button({
                 label: "Index",
@@ -67,7 +78,7 @@ define([
             });
             this._deleteButton.placeAt(this.deleteButtonNode);
 
-            this.own(this.toolbar, this._indexButton, this._deleteButton);
+            this.own(this.toolbar, this._refreshButton, this._indexButton, this._deleteButton);
         },
 
         updateView: function (data, context) {
@@ -119,7 +130,7 @@ define([
             try {
                 await api.removeFromIndex(this._context.id, this._context.language, signal);
                 this._showText("Deleted from index.");
-                this._setButtons("Index", { indexEnabled: true, deleteEnabled: false });
+                this._setButtons("Index", { indexEnabled: true, deleteEnabled: false, refreshEnabled: true });
             } catch (error) {
                 this._renderError(error);
             }
@@ -133,7 +144,7 @@ define([
             }
             this._abortController = new AbortController();
 
-            this._setButtons(null, { indexEnabled: false, deleteEnabled: false });
+            this._setButtons(null, { indexEnabled: false, deleteEnabled: false, refreshEnabled: false });
             this._showText("Loading...");
 
             return this._abortController.signal;
@@ -142,13 +153,13 @@ define([
         _renderDocumentState: function (payload) {
             if (payload && payload.indexed) {
                 this._showText(JSON.stringify(payload.document, null, 4));
-                this._setButtons("Reindex", { indexEnabled: true, deleteEnabled: true });
+                this._setButtons("Reindex", { indexEnabled: true, deleteEnabled: true, refreshEnabled: true });
             } else if (payload && payload.excludedByConventions) {
                 this._showText("Content is excluded from indexing by conventions.");
-                this._setButtons("Index", { indexEnabled: true, deleteEnabled: false });
+                this._setButtons("Index", { indexEnabled: true, deleteEnabled: false, refreshEnabled: true });
             } else {
                 this._showText("Content was not found in the index.");
-                this._setButtons("Index", { indexEnabled: true, deleteEnabled: false });
+                this._setButtons("Index", { indexEnabled: true, deleteEnabled: false, refreshEnabled: true });
             }
         },
 
@@ -160,13 +171,14 @@ define([
             const status = error && error.status ? ` (HTTP ${error.status})` : "";
             const message = (error && error.message) || "Unknown error";
             this._showText(`An error occurred${status}: ${message}`);
-            this._setButtons(null, { indexEnabled: true, deleteEnabled: false });
+            this._setButtons(null, { indexEnabled: true, deleteEnabled: false, refreshEnabled: true });
         },
 
         _setButtons: function (indexLabel, state) {
             if (indexLabel) {
                 this._indexButton.set("label", indexLabel);
             }
+            this._refreshButton.set("disabled", !state.refreshEnabled);
             this._indexButton.set("disabled", !state.indexEnabled);
             this._deleteButton.set("disabled", !state.deleteEnabled);
         },
