@@ -46,6 +46,7 @@ public class SampleCatalogSeeder
     private readonly IWarehouseRepository _warehouseRepository;
     private readonly IMarketService _marketService;
     private readonly ILanguageBranchRepository _languageBranchRepository;
+    private readonly IPublishedStateAssessor _publishedStateAssessor;
     private readonly ILogger<SampleCatalogSeeder> _logger;
 
     private string _defaultWarehouseCode = DefaultWarehouseCode;
@@ -59,8 +60,10 @@ public class SampleCatalogSeeder
         IWarehouseRepository warehouseRepository,
         IMarketService marketService,
         ILanguageBranchRepository languageBranchRepository,
+        IPublishedStateAssessor publishedStateAssessor,
         ILogger<SampleCatalogSeeder> logger)
     {
+        _publishedStateAssessor = publishedStateAssessor;
         _contentRepository = contentRepository;
         _referenceConverter = referenceConverter;
         _relationRepository = relationRepository;
@@ -356,7 +359,7 @@ public class SampleCatalogSeeder
     }
 
     // Creates and publishes the content in English unless it exists, then its Swedish translation
-    // if that is missing, so an earlier run that stopped half way is completed.
+    // unless that is published, so an earlier run that stopped half way is completed.
     private ContentReference EnsureTranslated<T>(ContentReference existingLink, ContentReference parentLink,
         Action<T> setEnglish, Action<T> setSwedish)
         where T : CatalogContentBase
@@ -369,10 +372,17 @@ public class SampleCatalogSeeder
             link = Publish(content);
         }
 
-        var master = _contentRepository.Get<T>(link, English);
-        if (master is ILocalizable localizable && !localizable.ExistingLanguages.Contains(Swedish))
+        // Catalog content lists every language of its catalog in ExistingLanguages, translated or
+        // not, and loads in any of them, so what tells whether the translation is done is whether
+        // the Swedish version is published.
+        var swedish = _contentRepository.Get<T>(link, Swedish);
+        if (!_publishedStateAssessor.IsPublished(swedish, PublishedStateCondition.None))
         {
-            var translation = _contentRepository.CreateLanguageBranch<T>(link, Swedish);
+            var master = _contentRepository.Get<T>(link, English);
+            // A draft left by an earlier run is published as it is; otherwise a branch is created.
+            var translation = swedish.Status == VersionStatus.CheckedOut
+                ? (T)swedish.CreateWritableClone()
+                : _contentRepository.CreateLanguageBranch<T>(link, Swedish);
             // The name is shared by all languages and required on each; DisplayName is the translated one.
             translation.Name = master.Name;
             setSwedish(translation);
