@@ -6,7 +6,7 @@
     <!-- The only place the version is set: it versions the package and the assembly, and names
          the module's client resource folder (see msbuild/Main.proj). A build can add a
          prerelease suffix with -p:VersionSuffix=... -->
-    <VersionPrefix>1.1.0</VersionPrefix>
+    <VersionPrefix>1.2.0</VersionPrefix>
   </PropertyGroup>
   <PropertyGroup>
     <PackageId>Krlbr.InspectInIndex</PackageId>
