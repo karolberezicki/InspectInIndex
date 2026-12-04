@@ -6,6 +6,7 @@ using EPiServer.ServiceLocation;
 using EPiServer.Web.Hosting;
 using EPiServer.Web.Routing;
 using InspectInIndex.Sample.Business.Catalog;
+using InspectInIndex.Sample.Business.Users;
 using InspectInIndex.Sample.Extensions;
 using Krlbr.InspectInIndex;
 using Mediachase.Commerce.Anonymous;
@@ -39,12 +40,19 @@ public class Startup
             .AddAdminUserRegistration()
             .AddEmbeddedLocalization<Startup>();
 
-        // The add-on under test.
-        services.AddInspectInIndex();
+        // The add-on under test. The default policy's roles plus CmsEditors, so the sample's editor
+        // user, who can read content but not publish it, can open the view.
+        services.AddInspectInIndex(policy => policy.RequireRole("Administrators", "CmsAdmins", "WebAdmins", "CmsEditors"));
         ServeInspectInIndexFromSource(services);
 
         // After AddCommerce, so on a new database the catalog is created after the Alloy content import.
         services.AddSampleCatalog();
+
+        if (_webHostingEnvironment.IsDevelopment())
+        {
+            // After AddCommerce, so the CMS has created the user tables; see README.md.
+            services.AddSampleUsers();
+        }
 
         // Required by Wangkanai.Detection
         services.AddDetection();

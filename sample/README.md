@@ -22,7 +22,8 @@ https://find.optimizely.com works).
    sqlcmd -E -S . -Q "CREATE DATABASE [InspectInIndexSample.Cms]; CREATE DATABASE [InspectInIndexSample.Commerce];"
    ```
 
-2. Store the connection strings and the index in user secrets, never in appsettings:
+2. Store the connection strings, the index and the passwords of the [users](#users) in user
+   secrets, never in appsettings:
 
    ```
    cd sample
@@ -30,6 +31,8 @@ https://find.optimizely.com works).
    dotnet user-secrets set "ConnectionStrings:EcfSqlConnection" "Data Source=.;Initial Catalog=InspectInIndexSample.Commerce;Integrated Security=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
    dotnet user-secrets set "EPiServer:Find:DefaultIndex" "<index name>"
    dotnet user-secrets set "EPiServer:Find:ServiceUrl" "<private URL of the index>"
+   dotnet user-secrets set "SampleUsers:AdminPassword" "<password for admin>"
+   dotnet user-secrets set "SampleUsers:EditorPassword" "<password for editor>"
    ```
 
 3. Run the site and open https://localhost:5000:
@@ -40,8 +43,8 @@ https://find.optimizely.com works).
 
 ## What happens on the first start
 
+- The [users](#users) are created, before the site takes requests.
 - The Alloy content is imported from `App_Data/DefaultSiteContent.episerverdata` and the site is set up.
-- You are sent to `/Util/Register` to create the first administrator (in the WebAdmins role).
 - The sample catalog is created (`Business/Catalog/SampleCatalogSeeder.cs`). It runs on every start but
   only adds what is missing, so edits made in the UI are kept, and an item you delete comes back on
   the next start.
@@ -49,6 +52,27 @@ https://find.optimizely.com works).
 To index everything, run **Search & Navigation Content Indexing Job** under
 Settings > Scheduled Jobs. The scheduler is off in Development, but jobs can be started by hand.
 Content is also indexed when it is published.
+
+## Users
+
+In Development, `Business/Users/SampleUserSeeder.cs` creates these users on every start unless
+they exist, with the passwords from user secrets:
+
+| User | Role | Access |
+|---|---|---|
+| `admin` | WebAdmins | Full access to all content |
+| `editor` | WebEditors | Read on all content, nothing more |
+
+The editor can read but not publish because the content's access rights don't name WebEditors:
+Alloy's pages give Administrators and WebAdmins full access and Everyone Read, and the catalog
+gives CommerceAdmins full access and Everyone Read. To let the editor in, `Startup` adds CmsEditors
+to the add-on's policy, and `appsettings.Development.json` maps CatalogManagers, which the catalog
+UI requires, to WebEditors as well.
+
+A user whose password isn't set isn't created; with no users at all, the site sends you to
+`/Util/Register` to create an administrator. A user that exists keeps its password, so a changed
+secret applies only after you delete the user (Settings > Administer Users) and restart. If a
+password breaks the password rules, the log says why.
 
 ## The sample catalog
 
@@ -77,21 +101,11 @@ menu at the top right of the editing area.
 
 ### Testing access rights
 
-The default policy lets in Administrators, CmsAdmins and WebAdmins, and the administrator created
-at `/Util/Register` is in WebAdmins only. Alloy pages give Administrators and WebAdmins full access
-and Everyone Read; the catalog gives CommerceAdmins (mapped to WebAdmins) full access and Everyone
-Read. To see the view as a user who can read content but not publish it:
+Sign in as `editor`, who can read all content but publish none of it:
 
-1. Take away Publish but leave Read:
-   - A page: in Settings > Set Access Rights, pick the page, clear **Inherit settings from parent
-     item**, leave WebAdmins with Read only and save.
-   - Catalog content: in Commerce > Catalogs, open a category in All Properties and select
-     **Manage** next to Visible to. Clear inheritance and leave CommerceAdmins with Read only. The
-     dialog won't save a change that seems to remove your own Administer right, and it doesn't
-     count CommerceAdmins as yours, so also add WebAdmins with Read and Administer. Products and
-     variants in the category inherit this.
-2. Open the content in the Inspect in index view: Index or Reindex, and Delete, are disabled, with
-   a tooltip that says why. The server refuses them too; from the browser console:
+1. Open any page or catalog item in the Inspect in index view: the document shows, and Index or
+   Reindex, and Delete, are disabled, with a tooltip that says why. The server refuses them too;
+   from the browser console:
 
    ```js
    // 10 is Alloy Plan; catalog content looks like "1__CatalogContent".
@@ -99,11 +113,12 @@ Read. To see the view as a user who can read content but not publish it:
        api.reindex("10", "en").catch(e => console.log(e.status, e.message)));
    ```
 
-3. Remove read access while the view is open: in another tab, remove Read for WebAdmins and
-   Everyone, then select Refresh in the view. It says you don't have read access. (The CMS won't
-   open content you can't read, so the view can't be reached the other way round.)
-
-To undo, select **Inherit settings from parent item** again and save.
+2. Take read access away while the view is open: as `admin`, in another browser or a private
+   window, go to Settings > Set Access Rights, pick the page, clear **Inherit settings from parent
+   item**, clear Read for Everyone and save. Then select Refresh in the editor's view: it says you
+   don't have read access. (The CMS won't open content you can't read, so the view can't be
+   reached the other way round.) To undo, select **Inherit settings from parent item** again and
+   save.
 
 ## Starting over
 
