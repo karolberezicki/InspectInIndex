@@ -323,6 +323,11 @@ public class InspectInIndexController : ControllerBase
             }
         }
 
+        // Search & Navigation caches identical GET requests for about a minute, so reading the
+        // document back after a reindex or delete would see the old state. A unique preference
+        // makes every request bypass that cache.
+        command.Preference = Guid.NewGuid().ToString("N");
+
         return new DocumentLookup(typeName, indexId, command.Execute());
     }
 
