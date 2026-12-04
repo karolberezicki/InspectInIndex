@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- Krlbr.InspectInIndex targets net10.0, so the site that references it must too. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- Connection strings and the Find index live in user secrets; see README.md. -->
+    <UserSecretsId>InspectInIndex.Sample</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="EPiServer" />
+    <Using Include="EPiServer.Core" />
+    <Using Include="EPiServer.DataAbstraction" />
+    <Using Include="EPiServer.DataAnnotations" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="EPiServer.CMS" Version="12.35.0" />
+    <PackageReference Include="EPiServer.Commerce" Version="14.49.0" />
+    <PackageReference Include="EPiServer.Find.Cms" Version="17.1.0" />
+    <PackageReference Include="EPiServer.Find.Commerce" Version="12.3.1" />
+    <PackageReference Include="Wangkanai.Detection" Version="8.7.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lifts the CMS image library from ImageSharp 2.x, which has unpatched advisories, to 3.x. -->
+    <PackageReference Include="EPiServer.ImageLibrary.ImageSharp" Version="2.0.8" />
+    <!-- Patched version of a vulnerable transitive package (from MimeKit). -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The add-on under test, built from source. Its client resources are served from ../src
+         (see Startup), so script changes show after a browser refresh. -->
+    <ProjectReference Include="..\src\Krlbr.InspectInIndex.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Translations\**\*" />
+  </ItemGroup>
+</Project>
