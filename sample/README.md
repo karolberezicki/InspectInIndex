@@ -78,13 +78,32 @@ menu at the top right of the editing area.
 ### Testing access rights
 
 The default policy lets in Administrators, CmsAdmins and WebAdmins, and the administrator created
-at `/Util/Register` is in WebAdmins only. Alloy gives Administrators and WebAdmins full access, and
-Everyone read access. To see the view as a user who can read content but not publish it:
+at `/Util/Register` is in WebAdmins only. Alloy pages give Administrators and WebAdmins full access
+and Everyone Read; the catalog gives CommerceAdmins (mapped to WebAdmins) full access and Everyone
+Read. To see the view as a user who can read content but not publish it:
 
-1. In Settings > Access Rights, pick a page, stop inheriting and give WebAdmins Read only.
-2. Open that page in the Inspect in index view: Index, Reindex and Delete are disabled, with a
-   tooltip that says why.
-3. Remove Read for both WebAdmins and Everyone: the view says you don't have read access.
+1. Take away Publish but leave Read:
+   - A page: in Settings > Set Access Rights, pick the page, clear **Inherit settings from parent
+     item**, leave WebAdmins with Read only and save.
+   - Catalog content: in Commerce > Catalogs, open a category in All Properties and select
+     **Manage** next to Visible to. Clear inheritance and leave CommerceAdmins with Read only. The
+     dialog won't save a change that seems to remove your own Administer right, and it doesn't
+     count CommerceAdmins as yours, so also add WebAdmins with Read and Administer. Products and
+     variants in the category inherit this.
+2. Open the content in the Inspect in index view: Index or Reindex, and Delete, are disabled, with
+   a tooltip that says why. The server refuses them too; from the browser console:
+
+   ```js
+   // 10 is Alloy Plan; catalog content looks like "1__CatalogContent".
+   require(["inspectinindex/InspectInIndexApi"], api =>
+       api.reindex("10", "en").catch(e => console.log(e.status, e.message)));
+   ```
+
+3. Remove read access while the view is open: in another tab, remove Read for WebAdmins and
+   Everyone, then select Refresh in the view. It says you don't have read access. (The CMS won't
+   open content you can't read, so the view can't be reached the other way round.)
+
+To undo, select **Inherit settings from parent item** again and save.
 
 ## Starting over
 
