@@ -2,22 +2,28 @@
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <SolutionDir Condition="$(SolutionDir) == '' Or $(SolutionDir) == '*Undefined*'">.\</SolutionDir>
-    <RestorePackages>true</RestorePackages>
     <IsPackable>true</IsPackable>
-    <Version>1.1.0</Version>
-    <PackageVersion>1.1.0</PackageVersion>
+    <!-- The only place the version is set: it versions the package and the assembly, and names
+         the module's client resource folder (see msbuild/Main.proj). A build can add a
+         prerelease suffix with -p:VersionSuffix=... -->
+    <VersionPrefix>1.2.0</VersionPrefix>
+  </PropertyGroup>
+  <PropertyGroup>
     <PackageId>Krlbr.InspectInIndex</PackageId>
+    <Title>Inspect In Index</Title>
     <Authors>Karol Berezicki</Authors>
     <Company>Karol Berezicki</Company>
+    <Copyright>Copyright (c) 2026 Karol Berezicki, Copyright (c) 2015-2020 BV Network AS</Copyright>
     <Description>Adds an "Inspect in index" view to the Optimizely CMS edit UI for inspecting, re-indexing and deleting the selected content in the Search &amp; Navigation (Find) index. Fork of EPiCode.InspectInIndex.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/karolberezicki/InspectInIndex</PackageProjectUrl>
     <RepositoryUrl>https://github.com/karolberezicki/InspectInIndex</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>Optimizely EPiServer CMS Find Search Navigation index add-on</PackageTags>
   </PropertyGroup>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <!-- Vulnerabilities in the CMS/Find packages' transitive dependencies are resolved by the consuming site, not this library. -->
     <NuGetAuditMode>direct</NuGetAuditMode>
   </PropertyGroup>

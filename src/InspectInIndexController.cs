@@ -10,6 +10,7 @@ using EPiServer.Core;
 using EPiServer.Find;
 using EPiServer.Find.Api;
 using EPiServer.Find.Cms;
+using EPiServer.Security;
 using EPiServer.Shell.Modules;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -18,6 +19,12 @@ using Newtonsoft.Json.Linq;
 
 namespace Krlbr.InspectInIndex;
 
+/// <summary>
+/// Reads, indexes and deletes the Search &amp; Navigation document for a content item.
+/// Who may call it at all is decided by the module's authorization policy. On top of that,
+/// reading the document needs Read access to the content, and Reindex or Delete needs Publish
+/// access, the same access an editor needs to change the index by publishing.
+/// </summary>
 [ApiController]
 [Route("EPiServer/" + Constants.ModuleName + "/InspectInIndex")]
 [Authorize(Policy = Constants.PolicyName)]
@@ -28,6 +35,9 @@ public class InspectInIndexController : ControllerBase
 {
     private const int VerificationAttempts = 3;
     private static readonly TimeSpan VerificationDelay = TimeSpan.FromMilliseconds(250);
+
+    private const AccessLevel ViewAccess = AccessLevel.Read;
+    private const AccessLevel ChangeAccess = AccessLevel.Publish;
 
     // Responses are serialized explicitly so the wire format is independent of how
     // the host site has configured its MVC formatters (System.Text.Json vs Newtonsoft).
@@ -40,17 +50,20 @@ public class InspectInIndexController : ControllerBase
     private readonly IContentIndexer _contentIndexer;
     private readonly IClient _client;
     private readonly LanguageRoutingFactory _languageRoutingFactory;
+    private readonly IContentAccessEvaluator _contentAccessEvaluator;
 
     public InspectInIndexController(
         IContentLoader contentLoader,
         IContentIndexer contentIndexer,
         IClient client,
-        LanguageRoutingFactory languageRoutingFactory)
+        LanguageRoutingFactory languageRoutingFactory,
+        IContentAccessEvaluator contentAccessEvaluator)
     {
         _contentLoader = contentLoader;
         _contentIndexer = contentIndexer;
         _client = client;
         _languageRoutingFactory = languageRoutingFactory;
+        _contentAccessEvaluator = contentAccessEvaluator;
     }
 
     [HttpGet("document")]
@@ -61,6 +74,14 @@ public class InspectInIndexController : ControllerBase
             return errorResult;
         }
 
+        if (!HasAccess(content, ViewAccess))
+        {
+            return AccessDenied("You don't have read access to this content.");
+        }
+
+        // Lets the view disable Reindex and Delete for users who can't use them.
+        var canChange = HasAccess(content, ChangeAccess);
+
         try
         {
             var lookup = FetchDocument(content);
@@ -69,6 +90,7 @@ public class InspectInIndexController : ControllerBase
                 return JsonResponse(StatusCodes.Status200OK, new
                 {
                     indexed = true,
+                    canChange,
                     indexId = lookup.IndexId,
                     typeName = lookup.TypeName,
                     version = lookup.Result.Version,
@@ -79,6 +101,7 @@ public class InspectInIndexController : ControllerBase
             return JsonResponse(StatusCodes.Status200OK, new
             {
                 indexed = false,
+                canChange,
                 indexId = lookup.IndexId,
                 typeName = lookup.TypeName
             });
@@ -95,6 +118,11 @@ public class InspectInIndexController : ControllerBase
         if (!TryLoadContent(request?.Id, request?.Language, out var content, out var errorResult))
         {
             return errorResult;
+        }
+
+        if (!HasAccess(content, ChangeAccess))
+        {
+            return AccessDenied("You need publish access to this content to index it.");
         }
 
         try
@@ -168,6 +196,11 @@ public class InspectInIndexController : ControllerBase
         if (!TryLoadContent(id, language, out var content, out var errorResult))
         {
             return errorResult;
+        }
+
+        if (!HasAccess(content, ChangeAccess))
+        {
+            return AccessDenied("You need publish access to this content to delete it from the index.");
         }
 
         try
@@ -258,6 +291,23 @@ public class InspectInIndexController : ControllerBase
         return true;
     }
 
+    private bool HasAccess(IContent content, AccessLevel access)
+    {
+        // Fails closed: without a principal the evaluator would fall back to the ambient one.
+        return User != null && _contentAccessEvaluator.HasAccess(content, User, access);
+    }
+
+    // A status code with a JSON body rather than Forbid(): with cookie authentication Forbid()
+    // redirects to the access-denied page, and fetch would follow it and hand the view an HTML 200.
+    private static IActionResult AccessDenied(string message)
+    {
+        return JsonResponse(StatusCodes.Status403Forbidden, new
+        {
+            error = "accessDenied",
+            message
+        });
+    }
+
     private DocumentLookup FetchDocument(IContent content)
     {
         var typeName = _client.Conventions.TypeNameConvention.GetTypeName(content.GetOriginalType());
@@ -272,6 +322,11 @@ public class InspectInIndexController : ControllerBase
                 command.LanguageRouting = languageRouting;
             }
         }
+
+        // Search & Navigation caches identical GET requests for about a minute, so reading the
+        // document back after a reindex or delete would see the old state. A unique preference
+        // makes every request bypass that cache.
+        command.Preference = Guid.NewGuid().ToString("N");
 
         return new DocumentLookup(typeName, indexId, command.Execute());
     }

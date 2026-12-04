@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="Krlbr.InspectInIndex.csproj" />
+  <Project Path="../sample/InspectInIndex.Sample.csproj" />
 </Solution>
