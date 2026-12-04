@@ -39,7 +39,7 @@ public void ConfigureServices(IServiceCollection services)
 }
 ```
 
-By default, only users with the "Administrators", "CmsAdmins" or "WebAdmins" role will have access to the view. You may override this with your own authorization policy:
+By default, only users in the "Administrators", "CmsAdmins" or "WebAdmins" role have access. The policy protects both the view and the API endpoints it calls. You may override it with your own authorization policy:
 
 ```
  services.AddInspectInIndex(policy =>
@@ -47,3 +47,10 @@ By default, only users with the "Administrators", "CmsAdmins" or "WebAdmins" rol
                 policy.RequireRole("MyRole");
             });
 ```
+
+## Access rights ##
+
+On top of the policy, the view respects the access rights on the content:
+
+- To see the indexed document, the user needs Read access to the content.
+- To Index, Reindex or Delete, the user needs Publish access to the content, the same access needed to change the index by publishing. Without it the buttons are disabled, and the API refuses the request.

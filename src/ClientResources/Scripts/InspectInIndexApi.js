@@ -82,7 +82,8 @@ define([
     }
 
     return {
-        // Resolves with the document envelope: { indexed, indexId, typeName, version?, document? }
+        // Resolves with the document envelope: { indexed, canChange, indexId, typeName, version?, document? }.
+        // canChange is false when the user lacks the publish access that Reindex and Delete need.
         getDocument: function (id, language, signal) {
             return request("document", { query: { id: id, language: language }, signal: signal });
         },
